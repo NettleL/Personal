@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <math.h> // for NAN
 #include <stdlib.h> // for MALLOC
-#include <string.h> // for strncpy
 
 // NOTES
 // im going to use struct tree_node and a linked list a->b->c->d, 

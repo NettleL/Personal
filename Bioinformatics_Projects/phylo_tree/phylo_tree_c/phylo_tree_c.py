@@ -1,4 +1,20 @@
-from .dist_matrix import *
+'''
+PHYLOGENETIC TREE C
+
+I initially began this project because I was learning linked lists in C
+in my COMP1511 course, and I thought I could apply it in my own projects!
+Therefore I wrote my node-handling in C initially, and developed a phylogenetic
+tree that used C.
+
+Later, I decided to rewrite my UPGMA code in python so it is easier to expand 
+my phylogenetic tree developer into a pipeline (e.g. generating MSAs) so I have relegated
+the C-based phylogenetic tree into its own folder - I do not intend to use this program 
+as part of a pipeline
+
+However I am very glad I did it - I learned a lot about C and it was quite incredibly fun!
+'''
+
+from .dist_matrix_c import main_dist_matrix
 
 # to run upgma.c
 import subprocess
@@ -36,7 +52,7 @@ def run_upgma(matrix):
         print(error.stderr)
     
     finally:
-        if upgma_exe.exists:
+        if upgma_exe.exists():
             upgma_exe.unlink()
     
 

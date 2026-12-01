@@ -6,7 +6,7 @@ my phylogenetic tree as a standalone program instead of as an element
 in a bioinformatics pipeline.
 '''
 
-from .phylogenetic_tree import main_phylogenetic_tree
+from .phylo_tree import main_phylogenetic_tree
 
 def main_run_phylogenetic_tree():
     fasta = input("Fasta File Path: ")
