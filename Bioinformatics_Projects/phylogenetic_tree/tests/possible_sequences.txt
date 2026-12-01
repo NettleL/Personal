@@ -7,3 +7,4 @@ NOTE: All FASTA files (excluding test_null) were acquired from UNIPROT Database
 [ ] COI/COX1 DNA Barcode
 [y] Influenza Hemagglutinin
 [y] Myoglobin
+[ ] 18S rRNA

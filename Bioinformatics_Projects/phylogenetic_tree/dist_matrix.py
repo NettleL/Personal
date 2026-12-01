@@ -1,7 +1,7 @@
 from Bio import SeqIO
 import numpy as np
 import math
-from upgma_global_alignment import *
+from sequence_alignment.global_alignment import main_global_alignment
 
 # ADD ERROR HANDLING
 def alignment_score(alignment, row, col):
@@ -34,7 +34,7 @@ def fill_matrix(records, record_no):
     for row in range(record_no):
         for col in range(record_no):
             if row > col:
-                alignment = main_global_alignment(False, records[row][1], records[col][1])
+                alignment = main_global_alignment(records[row][1], records[col][1], all_alignments=False, print_all=False)
                 score = alignment_score(alignment[0], row, col)
                 dist_matrix[row][col] = score
                 dist_matrix[col][row] = score
@@ -54,7 +54,7 @@ def convert_matrix(dist_matrix, record_no):
             
     return converted_matrix
     
-def main_dist_matrix(fasta_file):
+def main_dist_matrix(fasta_file, print_all):
     records = {}
     record_no = 0
 
@@ -65,8 +65,10 @@ def main_dist_matrix(fasta_file):
     dist_matrix = fill_matrix(records, record_no)
     converted_dist_matrix = convert_matrix(dist_matrix, record_no)
     
-    print("------ DISTANCE MATRIX ------")
-    print(dist_matrix)
+    if print_all == True:
+        print("------ DISTANCE MATRIX ------")
+        print(dist_matrix)
+    
     return converted_dist_matrix, records
 
 

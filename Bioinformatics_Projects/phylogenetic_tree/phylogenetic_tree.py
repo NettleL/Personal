@@ -1,9 +1,9 @@
-from dist_matrix import *
-from upgma_global_alignment import *
+from .dist_matrix import *
 
 # to run upgma.c
 import subprocess
 import os
+from pathlib import Path
 
 # to convert node ids to names in the Newick tree
 import re
@@ -18,10 +18,14 @@ from io import StringIO
 # comment
 
 def run_upgma(matrix):
+    current_dir = Path(__file__).resolve().parent
+    upgma_file_path = current_dir / "upgma.c"
+    upgma_exe = current_dir / "upgma.exe"
+    
     try:
-        subprocess.run(["gcc", "upgma.c", "-o", "upgma.exe"], capture_output = True, check = True)
+        subprocess.run(["gcc", str(upgma_file_path), "-o", str(upgma_exe)], capture_output=True, check=True)
         
-        result = subprocess.run(["./upgma.exe"] + matrix, capture_output = True, text = True)
+        result = subprocess.run([str(upgma_exe)] + matrix, capture_output=True, text=True)
         print(result.stderr)
         
         print("----")
@@ -32,8 +36,8 @@ def run_upgma(matrix):
         print(error.stderr)
     
     finally:
-        if os.path.exists("upgma.exe"):
-            os.remove("upgma.exe")
+        if upgma_exe.exists:
+            upgma_exe.unlink()
     
 
 def add_names_to_newick(newick, records):
@@ -48,22 +52,31 @@ def add_names_to_newick(newick, records):
         
     return named_newick
     
-if __name__ == "__main__":
-    fasta = input("Fasta File Path: ")
-    print("""
+def main_phylogenetic_tree(fasta_file_path, print_all=True):
+    if print_all == True:
+        print("""
+            
+            ============================== CREATING DISTANCE MATRIX ============================== 
         
-        ============================== CREATING DISTANCE MATRIX ============================== 
+        """)
+    matrix, records = main_dist_matrix(fasta_file_path, print_all)
     
-    """)
-    matrix, records = main_dist_matrix(fasta)
-    print("""
+    if print_all == True:
+        print("""
+            
+            ============================== RUNNING UPGMA ============================== 
         
-        ============================== RUNNING UPGMA ============================== 
-    
-    """)
+        """)
     newick = run_upgma(matrix)
     named_newick = add_names_to_newick(newick, records)
-    print("")
-    print(named_newick)
-    print("")
-    Phylo.draw_ascii(Phylo.read(StringIO(named_newick), "newick"))
+    
+    if print_all == True:
+        print("")
+        print(named_newick)
+        print("")
+        Phylo.draw_ascii(Phylo.read(StringIO(named_newick), "newick"), column_width=140)
+        # changed column_width to 140 (default 80?) so
+        # tree is wider/branch lengths stretched out (proportions remain the same)
+        # so even short branches are moderately visible
+    
+    return named_newick

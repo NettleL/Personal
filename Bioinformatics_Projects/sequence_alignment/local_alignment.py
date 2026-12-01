@@ -9,13 +9,14 @@ I began developing this program after learning how to manually locally align two
 Notes
 -   It is a bit slow + can only align short sequences. 
     It can comfortably align approx. 100-residue sequences but I haven't tested the limits of my program.
--   This returns all optimal alignments (contributing to its slowness) - I know some aligners only return a few
+-   This program can either return all optimal alignments or a single alignment
 -   This uses a simple scoring system and aligns any sequence (not just nucleic acids/proteins).
     I want to try implementing matrices like BLOSUM and PAM!
 
 (This program contains no AI-generated code - I programmed this myself :) )
 '''
 
+from Bio import SeqIO
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -25,7 +26,7 @@ MATCH_SCORE = 1
 MISMATCH_SCORE = -1
 GAP_SCORE = -2
 
-def cell_score(residue1, residue2, Score_gh, Score_gj, Score_ih):
+def cell_score(residue1, residue2, Score_gh, Score_gj, Score_ih, all_alignments):
     '''
     Determines the score for each cell in the score matrix
     The score of cell_ij is dependent on the scores of the cells preceding it
@@ -67,19 +68,27 @@ def cell_score(residue1, residue2, Score_gh, Score_gj, Score_ih):
     
     # initialises and fills a list the directions of the preceding cells (d, u, l)
     # that were used to calculate the cell score
-    trace_arrow = []
     
+    trace_arrow = []
     if final_cell_score > 0: # if cell score is less than 0, no direction is added
-        if final_cell_score == score1:
-            trace_arrow.append('d') # diagonal
-        if final_cell_score == score2:
-            trace_arrow.append('u') # upper
-        if final_cell_score == score3:
-            trace_arrow.append('l') # left
-
+        if all_alignments == True:
+            if final_cell_score == score1:
+                trace_arrow.append('d') # diagonal
+            if final_cell_score == score2:
+                trace_arrow.append('u') # upper
+            if final_cell_score == score3:
+                trace_arrow.append('l') # left
+        else:
+            if final_cell_score == score1:
+                trace_arrow = ['d'] # diagonal
+            elif final_cell_score == score2:
+                trace_arrow = ['u'] # upper
+            elif final_cell_score == score3:
+                trace_arrow = ['l'] # left
+                
     return final_cell_score, trace_arrow
 
-def form_matrix(sequence1, sequence2):
+def form_matrix(sequence1, sequence2, all_alignments):
     '''
     Given two sequences,
         1. Converts the sequences to a list of residues, adding a gap at the start
@@ -117,7 +126,8 @@ def form_matrix(sequence1, sequence2):
                                                 residues2[i],
                                                 df[i-1, j-1],
                                                 df[i-1, j],
-                                                df[i, j-1])
+                                                df[i, j-1],
+                                                all_alignments)
                 df[i, j] = score
                 traceback_df[i, j] = trace_value
     return residues1, residues2, df, traceback_df
@@ -313,31 +323,28 @@ def alignment_plot(alignment_matrix, paths):
 
 
         
-def main():
+def main_local_alignment(sequence1, sequence2, all_alignments=False, print_all=True):
     '''
     Runs total local alignment program
     '''
-    
-    # user inputs two sequences
-    sequence1 = input("Sequence 1: ")
-    sequence2 = input("Sequence 2: ")
-    
     # forms the alignment and traceback matrices
-    residues1, residues2, alignment_matrix, traceback_matrix = form_matrix(sequence1, sequence2)
+    residues1, residues2, alignment_matrix, traceback_matrix = form_matrix(sequence1, sequence2, all_alignments)
     
     # determines the optimal alignment
     # smith-waterman - optimal alignment is the maximum cell score (in the alignment matrix)
-    optimal_alignment = alignment_matrix.max(axis=None)
+    optimal_alignment_score = alignment_matrix.max(axis=None)
     
-    # prints the matrices
-    print('')
-    print('ALIGNMENT MATRIX')
-    print(alignment_matrix)
-    print("Optimal Alignment Score =", optimal_alignment)
-    print('')
-    print('TRACEBACK MATRIX')
-    print(traceback_matrix)
-    print('')
+    if print_all == True:
+        # prints the matrices
+        print('')
+        print('ALIGNMENT MATRIX')
+        print(alignment_matrix)
+        print("Optimal Alignment Score =", optimal_alignment_score)
+        print('')
+        print('TRACEBACK MATRIX')
+        print(traceback_matrix)
+        print('')
+    
     
     # runs the traceback - collects list of all optimal paths
     traceback = total_traceback(alignment_matrix, traceback_matrix)
@@ -348,19 +355,18 @@ def main():
     # uses the list of alignments to deduplicate the alignments
     unique_alignments = deduplicate_alignments(alignments)
     
-    # visualises the alignments (in text form)
-    visualised_alignments = alignment_viewer(unique_alignments)
-    
-    # prints out each visualised alignment
-    for alignment in visualised_alignments:
-        print('ALIGNMENT')
-        for segment in alignment:
-            print(segment)
-            print('')
-    
-    # plots the alignment matrix and traceback path
-    alignment_plot(alignment_matrix, traceback)
-
-
-
-main()
+    if print_all == True:
+        # visualises the alignments (in text form)
+        visualised_alignments = alignment_viewer(unique_alignments)
+        
+        # prints out each visualised alignment
+        for alignment in visualised_alignments:
+            print('ALIGNMENT')
+            for segment in alignment:
+                print(segment)
+                print('')
+        
+        # plots the alignment matrix and traceback path
+        alignment_plot(alignment_matrix, traceback)
+        
+    return unique_alignments
