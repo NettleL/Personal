@@ -52,5 +52,6 @@ To run the files, navigate to the Bioinformatics_Projects directory
 *   **General**: Comment more extensively (+ function docstrings + header strings)
 *   **Sequence Alignment**: If all_paths = False, do not implement recursion
 *   **Sequence Alignment**: Add BLOSUM/PAM scoring matrices
+*   **Sequence Alignment**: Research (& implement) faster heuristic sequence alignment (to align large sequences)
 *   **Phylogenetic Tree**: Free malloced memory
 *   **MSA**: Add colors to visualisation
