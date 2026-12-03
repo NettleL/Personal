@@ -2,11 +2,7 @@
 
 These are my bioinformatics projects.
 
-## Notes
-
-I've tried to develop my projects as lil modules with proper software practices.
-I'm not too familiar with proper software practices but I am learning!
-I also need to comment and document a few files - I will do so!
+I've tried to develop my projects as modules with proper software practices - I am not too familiar with these practices but I am learning!
 
 ## Contents
 
@@ -22,6 +18,7 @@ This folder contains
     -   Global Profile Aligner
 
 ## How To Run Files
+
 To run the files, navigate to the Bioinformatics_Projects directory
 
 1. **sequence_alignment**
@@ -48,10 +45,28 @@ To run the files, navigate to the Bioinformatics_Projects directory
 
 > Note: Can use sequences from phylo_tree/tests
 
-## Future Notes & Directions
+## Future Updates
 *   **General**: Comment more extensively (+ function docstrings + header strings)
+*   **General**: Improve all my algorithms to make them more similar to legitimate bioinformatics tools - e.g. able to handle larger genomes (BLAST)
 *   **Sequence Alignment**: If all_paths = False, do not implement recursion
 *   **Sequence Alignment**: Add BLOSUM/PAM scoring matrices
 *   **Sequence Alignment**: Research (& implement) faster heuristic sequence alignment (to align large sequences)
 *   **Phylogenetic Tree**: Free malloced memory
 *   **MSA**: Add colors to visualisation
+
+## Future Projects
+*   **Analysing Microarrays** (test on yeast cell cycle micro-arrays)
+    *   Differential Gene Expression
+    *   Hierarchical Clustering (Using UPGMA?) (K-means?)
+*   **Sequence Assembly**
+    *   De Bruijns Graphs?
+    *   Greedy Method?
+*   **Neural Networks**
+*   **Hidden Markov Models**
+*   **Secondary Structure Prediction**
+    *   Garnier-Osguthorpe-Robson (GOR) algorithm
+    *   Machine Learning Models
+*   **Coalescent Theory** (Unsure how it works + its complexity - must research)
+*   **Personal Website**
+    *   Bioinformatics Projects (Interactive)
+    *   Microbiology Photos (Annotated + including meta-data - pond sample number, location, common microorganisms etc.)

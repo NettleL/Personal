@@ -12,6 +12,6 @@ profile2 = [
     "ATGTG"
 ]
 
-aligned_profile, score = main_profile_alignment(profile1, profile2, True)
+aligned_profile, score = main_profile_alignment(profile1, profile2)
 
 # python -m msa.test_profile_alignment
