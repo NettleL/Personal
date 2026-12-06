@@ -28,7 +28,7 @@ def alignment_score(alignment, row, col):
         jukes_cantor_score = -(3/4) * math.log(1 - (4/3) * (raw_score/length))
         return jukes_cantor_score
 
-def fill_matrix(records, record_no):
+def fill_matrix(records, record_no, print_all):
     dist_matrix = np.full((record_no, record_no), -1.0)
     
     for row in range(record_no):
@@ -38,6 +38,8 @@ def fill_matrix(records, record_no):
                 score = alignment_score(alignment[0], row, col)
                 dist_matrix[row][col] = score
                 dist_matrix[col][row] = score
+                if print_all == True:
+                    print(f"Aligned: seq {col} || seq {row}")
             elif row == col:
                 score = 0
                 dist_matrix[row][col] = score
@@ -62,7 +64,7 @@ def main_dist_matrix(fasta_file, print_all):
         records[record_no] = (record.id, record.seq)
         record_no += 1
         
-    dist_matrix = fill_matrix(records, record_no) 
+    dist_matrix = fill_matrix(records, record_no, print_all) 
     if print_all == True:
         print("------ DISTANCE MATRIX ------")
         print(dist_matrix)

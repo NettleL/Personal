@@ -130,7 +130,7 @@ def form_matrix(sequence1, sequence2, all_alignments):
                 traceback_df[i, j] = trace_value
     return residues1, residues2, df, traceback_df
 
-def total_traceback(traceback_matrix):
+def total_traceback(traceback_matrix, all_alignments):
     '''
     Using the traceback matrix
     1. Determines the endpoint which the traceback starts from (last cell in table)
@@ -149,8 +149,11 @@ def total_traceback(traceback_matrix):
     j = traceback_matrix.shape[1] - 1
     
     # runs the traceback
-    paths = single_traceback(i, j, traceback_matrix)
-    
+    if all_alignments == True:
+        paths = single_traceback(i, j, traceback_matrix)
+    else:
+        paths = single_path_traceback(traceback_matrix)
+        
     # adds reversed path to final_paths
     for path in paths:
         final_paths.extend([path[::-1]])
@@ -213,6 +216,27 @@ def single_traceback(i, j, traceback_matrix, current_path=None):
             elif arrow == 'l' and j > 0:
                 paths.extend(single_traceback(i, j-1, traceback_matrix, new_path))
         return paths # full list of paths
+
+def single_path_traceback(traceback_matrix):
+    i = len(traceback_matrix) - 1
+    j = len(traceback_matrix[0]) - 1
+    
+    path = []
+    
+    while i > 0 or j > 0:
+        arrow = traceback_matrix[i][j][0]
+        path.append((i, j, arrow))
+        
+        if arrow == 'd':
+            i -= 1
+            j -= 1
+        elif arrow == 'u':
+            i -= 1
+        else:
+            j -= 1
+        
+    path.reverse()
+    return [path]
         
 def form_alignment(residues1, residues2, unique_final_paths):
     '''
@@ -343,7 +367,7 @@ def main_global_alignment(sequence1, sequence2, all_alignments=False, print_all=
         print('')
     
     # runs the traceback - collects list of all optimal paths
-    traceback = total_traceback(traceback_matrix)
+    traceback = total_traceback(traceback_matrix, all_alignments)
     
     # translates each path in the traceback list into an alignment
     alignments = form_alignment(residues1, residues2, traceback)

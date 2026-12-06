@@ -48,11 +48,13 @@ To run the files, navigate to the Bioinformatics_Projects directory
 ## Future Updates
 *   **General**: Comment more extensively (+ function docstrings + header strings)
 *   **General**: Improve all my algorithms to make them more similar to legitimate bioinformatics tools - e.g. able to handle larger genomes (BLAST)
+*   **General**: Add ability for user to input whether the sequence is protein or DNA - this allows me to plot MSAs with right color scheme (for MSA) and use the right scoring matrix (e.g. BLOSUM/PAM) (for Sequence Alignment)
+*   **General**: Pad tables
 *   **Sequence Alignment**: If all_paths = False, do not implement recursion
 *   **Sequence Alignment**: Add BLOSUM/PAM scoring matrices
+*   **Sequence Alignment**: Implement gap opening vs gap extension penalties
 *   **Sequence Alignment**: Research (& implement) faster heuristic sequence alignment (to align large sequences)
 *   **Phylogenetic Tree**: Free malloced memory
-*   **MSA**: Add colors to visualisation
 
 ## Future Projects
 *   **Analysing Microarrays** (test on yeast cell cycle micro-arrays)
