@@ -25,36 +25,32 @@ To run the files, navigate to the Bioinformatics_Projects directory
 
 `python -m sequence_alignment.run_alignment`
 
-> Note: I've created a pair of dummy test sequences at
-> sequence_alignment/tests/test_null.fasta
-
 2. **phylo_tree**
 
 `python -m phylo_tree.run_phylo_tree`  
 `python -m phylo_tree.phylo_tree_c.run_phylo_tree_c`
 
-> Note: I've acquired real sequences from the UNIPROT database at
-> -   phylo_tree/tests 
-> -   ./phylo_tree/tests (if you are using phylo_tree_c)
->
-> e.g. phylo_tree/tests/test_insulin.fasta
-
 3. **msa**
 
-`python -m msa.run_msa`
+`python -m msa.run_msa`  
 
-> Note: Can use sequences from phylo_tree/tests
+## Test Sequences 
+I have included test sequences in `tests` folder - these include both random sequences (`test_null*` files) and sequences from protein/DNA databases. They can be accessed via `tests/test_*.fasta`
+
+Examples :  
+* `tests/test_null_pair.fasta`
+* `tests/test_myoglobin.fasta`
+* `tests/test_insulin.fasta`
 
 ## Future Updates
 *   **General**: Comment more extensively (+ function docstrings + header strings)
 *   **General**: Improve all my algorithms to make them more similar to legitimate bioinformatics tools - e.g. able to handle larger genomes (BLAST)
-*   **General**: Add ability for user to input whether the sequence is protein or DNA - this allows me to plot MSAs with right color scheme (for MSA) and use the right scoring matrix (e.g. BLOSUM/PAM) (for Sequence Alignment)
 *   **General**: Pad tables
-*   **Sequence Alignment**: If all_paths = False, do not implement recursion
-*   **Sequence Alignment**: Add BLOSUM/PAM scoring matrices
+*   **Sequence Alignment**: Add BLOSUM/PAM scoring matrices - add ability for user to input whether the sequence is protein or DNA
 *   **Sequence Alignment**: Implement gap opening vs gap extension penalties
 *   **Sequence Alignment**: Research (& implement) faster heuristic sequence alignment (to align large sequences)
 *   **Phylogenetic Tree**: Free malloced memory
+*   **MSA**: Implement consensus sequence!
 
 ## Future Projects
 *   **Analysing Microarrays** (test on yeast cell cycle micro-arrays)
