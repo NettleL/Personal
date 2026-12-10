@@ -17,6 +17,7 @@ import math
 import matplotlib.pyplot as plt
 from matplotlib.colors import to_rgb
 import numpy as np
+from pathlib import Path
 
 def recursive_alignment(node, seq_dict):
     if node.left is None and node.right is None:
@@ -55,8 +56,8 @@ def plot_alignment(aligned_names, aligned_seqs, seq_type):
     seq_no = len(aligned_seqs)
     block_no = math.ceil(seq_len/block_len)
     
-    fig_height = max(2, block_no * seq_no * row_height)
-    fig, axes = plt.subplots(block_no, 1, figsize=(10, fig_height), layout="constrained")
+    fig_height = block_no * seq_no * row_height
+    fig, axes = plt.subplots(block_no, 1, figsize=(15, fig_height), layout="constrained")
     if block_no == 1:
         axes = [axes]
     
@@ -95,10 +96,15 @@ def plot_alignment(aligned_names, aligned_seqs, seq_type):
         fig.canvas.mpl_connect("motion_notify_event", plot_hover_label_nuca)
         
     fig.canvas.manager.set_window_title("MSA")
+    save_plot(fig)
     
     plt.show()
 
-        
+def save_plot(fig):
+    output_dir = Path("msa/output")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_dir / "msa_output.svg", bbox_inches="tight")
+    
 def plot_colors(residue, seq_type):
     residue = residue.upper()
     if seq_type == "prot":

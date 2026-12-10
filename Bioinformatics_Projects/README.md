@@ -48,7 +48,6 @@ Examples :
 *   **General**: Pad tables
 *   **Sequence Alignment**: Add BLOSUM/PAM scoring matrices - add ability for user to input whether the sequence is protein or DNA
 *   **Sequence Alignment**: Implement gap opening vs gap extension penalties
-*   **Sequence Alignment**: Research (& implement) faster heuristic sequence alignment (to align large sequences)
 *   **Phylogenetic Tree**: Free malloced memory
 *   **MSA**: Implement consensus sequence!
 
@@ -60,6 +59,7 @@ Examples :
     *   De Bruijns Graphs?
     *   Greedy Method?
 *   **Neural Networks**
+    *   Explore transformers + attention
 *   **Hidden Markov Models**
 *   **Secondary Structure Prediction**
     *   Garnier-Osguthorpe-Robson (GOR) algorithm

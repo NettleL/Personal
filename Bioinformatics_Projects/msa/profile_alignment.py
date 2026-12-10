@@ -4,7 +4,7 @@ NEEDLEMAN-WUNSCH GLOBAL PROFILE ALIGNER
 (This program contains no AI-generated code - I programmed this myself :) )
 '''
 
-from sequence_alignment.global_alignment import (MATCH_SCORE, MISMATCH_SCORE, GAP_SCORE)
+from sequence_alignment.global_alignment import (MATCH_SCORE, MISMATCH_SCORE, GAP_SCORE, DIAGONAL, UP, LEFT)
 import numpy as np
 
 def form_count_profile(profile):
@@ -28,15 +28,15 @@ def profile_cell_score(column1, column2, Score_gh, Score_gj, Score_ih):
     
     # initialises and fills a list the directions of the preceding cells (d, u, l)
     # that were used to calculate the cell score
-    trace_arrow = []
+    trace_arrow = 0
     
     if final_cell_score == score1:
-        trace_arrow = ['d'] # diagonal
+        trace_arrow = DIAGONAL
     elif final_cell_score == score2:
-        trace_arrow = ['u'] # upper
+        trace_arrow = UP
     elif final_cell_score == score3:
-        trace_arrow = ['l'] # left
-  
+        trace_arrow = LEFT
+
     return final_cell_score, trace_arrow
 
 def column_pair_score(column1, column2):
@@ -66,36 +66,33 @@ def form_profile_matrix(count_profile1, count_profile2):
     count_profile1 = [gap_column] + count_profile1 # add a gap
     count_profile2 = [gap_column] + count_profile2 # add a gap
     
+    len_profile1 = len(count_profile1)
+    len_profile2 = len(count_profile2)
+    
     # initialises a table of cell scores with a default score of 0    
-    df = np.zeros((len(count_profile2), len(count_profile1)))
+    df = np.zeros((len_profile2, len_profile1), dtype=np.int32)
     
     # initialises a table of directions with a default value of []
-    traceback_df = np.empty((len(count_profile2), len(count_profile1)), dtype=object)
-    
-    for i in range(len(count_profile2)):
-        for j in range(len(count_profile1)):
-            traceback_df[i, j] = []
+    traceback_df = np.zeros((len_profile2, len_profile1), dtype=np.uint8)
     
     # fill in cells
-    # changed to enumerate - more pythonic
-    # (+ stops giving me the squiggly blue underline)
-    for j, element1 in enumerate(count_profile1):
-        for i, element2 in enumerate(count_profile2):
+    for j in range(len_profile1):
+        for i in range(len_profile2):
             # initialising table
             if i == 0 and j == 0:
                 # initialise first cell
                 df[i,j] = 0
-                traceback_df[i,j] = []
+                traceback_df[i,j] = 0
             elif i == 0:
                 # initialise the jth element of the first row by adding
                 # the gap score of the jth column to the score of the
                 # element before (j - 1)
                 df[i, j] = df[i, j-1] + column_gap_score(count_profile1[j])
-                traceback_df[i, j] = ['l']
+                traceback_df[i, j] = LEFT
             elif j == 0:
                 # initialise the ith element of the first column similarly
                 df[i, j] = df[i-1, j] + column_gap_score(count_profile2[i])
-                traceback_df[i, j] = ['u']
+                traceback_df[i, j] = UP
             else: # determine value of cell ij in both tables using cell_score()
                 score, trace_value = profile_cell_score(count_profile1[j],
                                                         count_profile2[i],
@@ -113,7 +110,14 @@ def single_path_traceback(traceback_matrix):
     path = []
     
     while i > 0 or j > 0:
-        arrow = traceback_matrix[i][j][0]
+        arrow_mask = traceback_matrix[i][j]
+        
+        if arrow_mask & DIAGONAL:
+            arrow = 'd'
+        elif arrow_mask & UP:
+            arrow = 'u'
+        else:
+            arrow = 'l'
         path.append((i, j, arrow))
         
         if arrow == 'd':

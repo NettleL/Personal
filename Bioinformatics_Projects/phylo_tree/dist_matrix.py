@@ -34,7 +34,7 @@ def fill_matrix(records, record_no, print_all):
     for row in range(record_no):
         for col in range(record_no):
             if row > col:
-                alignment = main_global_alignment(records[row][1], records[col][1], all_alignments=False, print_all=False)
+                alignment = main_global_alignment(records[row][1], records[col][1], max_alignments=1, print_all=False)
                 score = alignment_score(alignment[0], row, col)
                 dist_matrix[row][col] = score
                 dist_matrix[col][row] = score

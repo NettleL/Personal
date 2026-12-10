@@ -27,22 +27,22 @@ def main_run_alignment():
     for record in SeqIO.parse(file_path, "fasta"):
         records.append(record.seq)
     
-    all_alignments_input = input("Find All Alignments? (y/n) ")
-    
-    if all_alignments_input == 'n':
-        all_alignments = False
-    elif all_alignments_input == 'y':
-        all_alignments = True
+    max_alignments_input = input("Maximum number of alignments found (enter a number or None to find all alignments): ")
+    if max_alignments_input.lower() == "none":
+        max_alignments = None
     else:
-        print("ERROR: Invalid Input")
-        return
+        try:
+            max_alignments = int(max_alignments_input)
+        except ValueError:
+            print("ERROR: Invalid Input")
+            return
         
     global_or_local_input = input("Global or Local Alignment? (glob/loc) ")
     
     if global_or_local_input == 'glob':
-        main_global_alignment(records[0], records[1], all_alignments=all_alignments, print_all=True)
+        main_global_alignment(records[0], records[1], max_alignments=max_alignments, print_all=True)
     elif global_or_local_input == 'loc':
-        main_local_alignment(records[0], records[1], all_alignments=all_alignments, print_all=True)
+        main_local_alignment(records[0], records[1], max_alignments=max_alignments, print_all=True)
     else:
         print("ERROR: Invalid Input")
         return

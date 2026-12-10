@@ -16,7 +16,7 @@ Notes
 (This program contains no AI-generated code - I programmed this myself :) )
 '''
 
-from Bio import SeqIO
+import time
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -26,7 +26,19 @@ MATCH_SCORE = 1
 MISMATCH_SCORE = -1
 GAP_SCORE = -2
 
-def cell_score(residue1, residue2, Score_gh, Score_gj, Score_ih, all_alignments):
+# CHANGED
+# using bitmasks - each traceback cell has a score
+# the nth bit in the 3-bit number (0 or 1)
+# represents whether the nth direction (diagonal/up/left) is
+# saved on the traceback cell or not
+DIAGONAL = 1    # 001
+UP = 2          # 010
+LEFT = 4        # 100
+
+MAX_ALIGNMENT_DEFAULT = 10
+TIMEOUT_DEFAULT = 60
+
+def cell_score(residue1, residue2, Score_gh, Score_gj, Score_ih, max_alignments):
     '''
     Determines the score for each cell in the score matrix
     The score of cell_ij is dependent on the scores of the cells preceding it
@@ -69,26 +81,27 @@ def cell_score(residue1, residue2, Score_gh, Score_gj, Score_ih, all_alignments)
     # initialises and fills a list the directions of the preceding cells (d, u, l)
     # that were used to calculate the cell score
     
-    trace_arrow = []
+    # CHANGED
+    trace_arrow = 0
     if final_cell_score > 0: # if cell score is less than 0, no direction is added
-        if all_alignments == True:
+        if max_alignments == 1:
             if final_cell_score == score1:
-                trace_arrow.append('d') # diagonal
-            if final_cell_score == score2:
-                trace_arrow.append('u') # upper
-            if final_cell_score == score3:
-                trace_arrow.append('l') # left
+                trace_arrow = DIAGONAL
+            elif final_cell_score == score2:
+                trace_arrow = UP
+            elif final_cell_score == score3:
+                trace_arrow = LEFT
         else:
             if final_cell_score == score1:
-                trace_arrow = ['d'] # diagonal
-            elif final_cell_score == score2:
-                trace_arrow = ['u'] # upper
-            elif final_cell_score == score3:
-                trace_arrow = ['l'] # left
+                trace_arrow |= DIAGONAL # diagonal
+            if final_cell_score == score2:
+                trace_arrow |= UP # upper
+            if final_cell_score == score3:
+                trace_arrow |= LEFT # left
                 
     return final_cell_score, trace_arrow
 
-def form_matrix(sequence1, sequence2, all_alignments):
+def form_matrix(sequence1, sequence2, max_alignments):
     '''
     Given two sequences,
         1. Converts the sequences to a list of residues, adding a gap at the start
@@ -101,38 +114,36 @@ def form_matrix(sequence1, sequence2, all_alignments):
     
     residues1 = ['-'] + list(sequence1) # add a gap
     residues2 = ['-'] + list(sequence2) # add a gap
-    
+    len_residues1 = len(residues1) # CHANGED
+    len_residues2 = len(residues2)
+        
     # initialises a table of cell scores with a default score of 0
     # note: don't use residues - so index + column vals are unique    
-    df = np.zeros((len(residues2), len(residues1)))
+    df = np.zeros((len_residues2, len_residues1), dtype=np.int32) # CHANGED
     
     # initialises a table of directions with a default value of []
-    traceback_df = np.empty((len(residues2), len(residues1)), dtype=object)
-    
-    for i in range(len(residues2)):
-        for j in range(len(residues1)):
-            traceback_df[i, j] = []
+    traceback_df = np.zeros((len_residues2, len_residues1), dtype=np.uint8) # CHANGED
     
     # fill in cells
-    for j in range(len(residues1)):
-        for i in range(len(residues2)):
+    for j in range(len_residues1):
+        for i in range(len_residues2):
             # initialise table - if i or j = 0, use initialising values
             # smith-waterman - initialise to 0
             if i == 0 or j == 0:
                 df[i, j] = 0
-                traceback_df[i, j] = []
+                traceback_df[i, j] = 0
             else: # determine value of cell ij in both tables using cell_score()
                 score, trace_value = cell_score(residues1[j],
                                                 residues2[i],
                                                 df[i-1, j-1],
                                                 df[i-1, j],
                                                 df[i, j-1],
-                                                all_alignments)
+                                                max_alignments)
                 df[i, j] = score
                 traceback_df[i, j] = trace_value
     return residues1, residues2, df, traceback_df
 
-def total_traceback(alignment_matrix, traceback_matrix, all_alignments):
+def total_traceback(alignment_matrix, traceback_matrix, max_alignments, timeout):
     '''
     Using the traceback matrix
     1. Determines the endpoint which the traceback starts from (maximum value)
@@ -148,23 +159,37 @@ def total_traceback(alignment_matrix, traceback_matrix, all_alignments):
     
     # determines list of endpoints to start traceback from (smith-waterman - maximum score)
     max_value = alignment_matrix.max()
+    if max_value == 0:
+        return []
     
     #note: need asterisk for argument unpacking
     max_positions = list(zip(*np.where(alignment_matrix == max_value)))
     
     # runs a traceback from each max_point
     for max_i, max_j in max_positions:
-        if all_alignments == True:
-            paths = single_traceback(max_i, max_j, alignment_matrix, traceback_matrix)
-        else:
+        state = {
+            "max_alignments": max_alignments,
+            "paths_found": 0,
+            "start_time": time.time(),
+            "timeout": timeout,
+            "timeout_triggered": False
+        }
+        if max_alignments == 1:
             paths = single_path_traceback(max_i, max_j, alignment_matrix, traceback_matrix)
+        else:
+            paths = single_traceback(max_i, max_j, alignment_matrix, traceback_matrix, state)
+        
+        
+        if state["timeout_triggered"]:
+            print(f"WARNING: Traceback timeout reached ({state['timeout']}s). Returned {state['paths_found']} alignments.")
+        
         # adds reversed path to final_paths
         for path in paths:
             final_paths.extend([path[::-1]])
 
     return final_paths
 
-def single_traceback(i, j, alignment_matrix, traceback_matrix, current_path=None):
+def single_traceback(i, j, alignment_matrix, traceback_matrix, state, current_path=None):
     '''
     Recursively implements a traceback through the traceback_matrix to find all possible alignments.
     
@@ -191,36 +216,44 @@ def single_traceback(i, j, alignment_matrix, traceback_matrix, current_path=None
     Note: Quite difficult :(( - never wrote this type of recursion before
     '''
     
-    arrows = traceback_matrix[i, j] # retrieves arrows for a single cell (for a single traceback)
+    # CHANGED EVERYTHING
     
     # i.e. when the function is called by total_traceback - starts new empty current_path
     if current_path is None:
         current_path = []
     
+    if (state["max_alignments"] is not None and state["paths_found"] >= state["max_alignments"]):
+        return []
+    if time.time() - state["start_time"] > state["timeout"]:
+        state["timeout_triggered"] = True
+        return []
+    
     # if current_path is completed (smith-waterman - cell score = 0), return it to the instance of single_traceback() that called it
     if alignment_matrix[i, j] == 0:
+        state["paths_found"] += 1
         return [current_path + [(i, j, None)]] # note: current_path.append() returns None :((
     
-    # note: recursion yippee :))) was a bit hard to do - never done this type of recursion before
-    else:
-        paths = [] # list of final paths
+    paths = [] # list of final paths
+    arrow_mask = traceback_matrix[i, j] # retrieves arrows for a single cell (for a single traceback)
+    
+    # note: recursion yippee :))) was a bit hard to do - never done this type of recursion before    
+    # function recursively calls itself, continuing the traceback from new_path
+    # until finally this collectively returns a list of all complete paths
+    # which is all added to paths
+    
+    if arrow_mask & DIAGONAL: # if bitwise mask contains 1 in the bit representing DIAGONAL
+        new_path = current_path + [(i, j, 'd')]
+        paths.extend(single_traceback(i-1, j-1, alignment_matrix, traceback_matrix, state, new_path))
+
+    if arrow_mask & UP: # if bitwise mask contains 1 in the bit representing UP
+        new_path = current_path + [(i, j, 'u')]
+        paths.extend(single_traceback(i-1, j, alignment_matrix, traceback_matrix, state, new_path))
+
+    if arrow_mask & LEFT: # if bitwise mask contains 1 in the bit representing LEFT
+        new_path = current_path + [(i, j, 'l')]
+        paths.extend(single_traceback(i, j-1, alignment_matrix, traceback_matrix, state, new_path))
             
-        for arrow in arrows: # for each arrow
-            # creates new path in a separate list
-            # each arrow in each recursive call has its own path
-            new_path = current_path + [(i, j, arrow)]
-            
-            
-            # function recursively calls itself, continuing the traceback from new_path
-            # until finally this collectively returns a list of all complete paths
-            # which is all added to paths
-            if arrow == 'd':
-                paths.extend(single_traceback(i-1, j-1, alignment_matrix, traceback_matrix, new_path))
-            elif arrow == 'u':
-                paths.extend(single_traceback(i-1, j, alignment_matrix, traceback_matrix, new_path))
-            elif arrow == 'l':
-                paths.extend(single_traceback(i, j-1, alignment_matrix, traceback_matrix, new_path))
-        return paths # full list of paths
+    return paths # full list of paths
 
 def single_path_traceback(max_i, max_j, alignment_matrix, traceback_matrix):
     i = max_i
@@ -228,8 +261,16 @@ def single_path_traceback(max_i, max_j, alignment_matrix, traceback_matrix):
     path = []
     
     while (i > 0 or j > 0) and alignment_matrix[i][j] != 0:
-        arrow = traceback_matrix[i][j][0]
+        arrow_mask = traceback_matrix[i][j]
+        
+        if arrow_mask & DIAGONAL:
+            arrow = 'd'
+        elif arrow_mask & UP:
+            arrow = 'u'
+        else:
+            arrow = 'l'
         path.append((i, j, arrow))
+        
         if arrow == 'd':
             i -= 1
             j -= 1
@@ -237,8 +278,7 @@ def single_path_traceback(max_i, max_j, alignment_matrix, traceback_matrix):
             i -= 1
         else:
             j -= 1
-        
-    path.reverse()
+
     return [path]
     
 def form_alignment(residues1, residues2, unique_final_paths):
@@ -344,13 +384,17 @@ def alignment_plot(alignment_matrix, paths):
     plt.show() # shows plot
 
 
-        
-def main_local_alignment(sequence1, sequence2, all_alignments=False, print_all=True):
+# CHANGED
+def main_local_alignment(sequence1, sequence2, max_alignments=MAX_ALIGNMENT_DEFAULT, timeout=TIMEOUT_DEFAULT, print_all=True):
     '''
     Runs total local alignment program
     '''
+    if max_alignments is not None and max_alignments < 1:
+        print(f"ERROR: max_alignments must be >= 1 OR None. max_alignments changed to {MAX_ALIGNMENT_DEFAULT}")
+        max_alignments = MAX_ALIGNMENT_DEFAULT
+        
     # forms the alignment and traceback matrices
-    residues1, residues2, alignment_matrix, traceback_matrix = form_matrix(sequence1, sequence2, all_alignments)
+    residues1, residues2, alignment_matrix, traceback_matrix = form_matrix(sequence1, sequence2, max_alignments)
     
     # determines the optimal alignment
     # smith-waterman - optimal alignment is the maximum cell score (in the alignment matrix)
@@ -367,9 +411,8 @@ def main_local_alignment(sequence1, sequence2, all_alignments=False, print_all=T
         print(traceback_matrix)
         print('')
     
-    
     # runs the traceback - collects list of all optimal paths
-    traceback = total_traceback(alignment_matrix, traceback_matrix, all_alignments)
+    traceback = total_traceback(alignment_matrix, traceback_matrix, max_alignments, timeout)
     
     # translates each path in the traceback list into an alignment
     alignments = form_alignment(residues1, residues2, traceback)
